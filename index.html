@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6MVZPMS7X5"></script>
+  <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+
+      gtag('config', 'G-6MVZPMS7X5');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Game Solvers — compute Nash, maximin, and optimin for finite games in your browser." />
+  <title>Game Solvers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div class="header-row">
+        <h1>Game Solvers (Beta)</h1>
+        <a class="header-link" href="about.html">About</a>
+      </div>
+      <p class="subtitle">Compute Nash, optimin, and maximin for 2-player and n-player games — runs entirely in your browser.</p>
+    </header>
+
+    <!-- Player count -->
+    <section class="card">
+      <h2>1. Players</h2>
+      <div class="row" style="align-items: center;">
+        <div class="mode-toggle" id="playersToggle">
+          <button data-players="2" class="active">2-player</button>
+          <button data-players="n">n-player</button>
+        </div>
+        <input id="nPlayers" class="size-input nplayer-only" type="number" min="3" max="6" value="3" aria-label="Number of players" style="display:none;" />
+        <span class="mode-explainer" id="playersExplainer">Bimatrix (2-player) input.</span>
+      </div>
+    </section>
+
+    <!-- Input -->
+    <section class="card">
+      <h2>2. Game input</h2>
+      <div class="tabs">
+        <button class="tab-btn active two-player-only" data-tab="grid">Grid</button>
+        <button class="tab-btn two-player-only" data-tab="paste">Comma-separated paste</button>
+        <button class="tab-btn two-player-only" data-tab="two">Two matrices</button>
+        <button class="tab-btn two-player-only" data-tab="latex">LaTeX table</button>
+        <button class="tab-btn" data-tab="pyfn">Python function</button>
+        <button class="tab-btn two-player-only" data-tab="preset">Presets</button>
+        <button class="tab-btn nplayer-only" data-tab="nplayer" style="display:none;">N-player input</button>
+      </div>
+
+      <!-- Grid -->
+      <div class="tab-pane active two-player-only" data-pane="grid">
+        <p class="help">Each cell is a pair (P1 payoff, P2 payoff). Fractions like <span class="kbd">3/4</span> are accepted.</p>
+        <div id="presetChipsGrid" class="chip-row" style="margin-bottom: 12px;"></div>
+        <div class="row" style="margin-bottom: 10px;">
+          <label class="form-label" style="margin:0;">Rows
+            <input id="gridRows" class="size-input" type="number" min="2" max="20" value="2" />
+          </label>
+          <label class="form-label" style="margin:0;">Cols
+            <input id="gridCols" class="size-input" type="number" min="2" max="20" value="2" />
+          </label>
+          <button id="gridResize" class="btn btn-secondary">Resize</button>
+          <button id="gridRandom" class="btn-ghost">Random</button>
+        </div>
+        <div id="bimatrixGrid" class="bimatrix"></div>
+      </div>
+
+      <!-- Paste -->
+      <div class="tab-pane two-player-only" data-pane="paste">
+        <p class="help">Paste rows of <span class="kbd">a,b</span> pairs separated by whitespace. Newlines separate rows.</p>
+        <textarea id="pasteInput" rows="6" placeholder="3,12   8,7   2,11   6,10
+7,6    9,2   4,4    10,3
+5,9    11,1  12,5   1,8"></textarea>
+        <div class="row" style="margin-top: 8px;">
+          <button id="pastePrefill" class="btn-ghost">Insert example</button>
+        </div>
+      </div>
+
+      <!-- Two matrices -->
+      <div class="tab-pane two-player-only" data-pane="two">
+        <p class="help">Numbers separated by spaces or commas; rows on separate lines. Both matrices must have the same shape.</p>
+        <div class="row" style="align-items: stretch;">
+          <div style="flex: 1 1 280px;">
+            <label class="form-label">Player 1 matrix (U₁)</label>
+            <textarea id="m1Input" rows="6" placeholder="3 0
+5 1"></textarea>
+          </div>
+          <div style="flex: 1 1 280px;">
+            <label class="form-label">Player 2 matrix (U₂)</label>
+            <textarea id="m2Input" rows="6" placeholder="3 5
+0 1"></textarea>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 8px;">
+          <button id="twoPrefill" class="btn-ghost">Insert PD</button>
+        </div>
+      </div>
+
+
+
+      <!-- LaTeX table -->
+      <div class="tab-pane two-player-only" data-pane="latex">
+        <p class="help">Paste a LaTeX <span class="kbd">array</span>, <span class="kbd">tabular</span>, or <span class="kbd">bmatrix</span> with payoff pairs such as <span class="kbd">3,3</span>. Row/column labels and <span class="kbd">\hline</span> are ignored.</p>
+        <textarea id="latexInput" rows="8" spellcheck="false" placeholder="\begin{array}{c|cc}
+ & C & D \\
+C & 3,3 & 0,5 \\
+D & 5,0 & 1,1
+\end{array}"></textarea>
+        <div class="row" style="margin-top: 8px;">
+          <button id="latexToGrid" class="btn-ghost">Parse into grid</button>
+          <button id="latexPrefill" class="btn-ghost">Insert PD</button>
+        </div>
+      </div>
+
+      <!-- Python function -->
+      <div class="tab-pane" data-pane="pyfn">
+        <div id="pyfnTwoPlayer">
+          <p class="help">Define <span class="kbd">h(i, j)</span> for P1 and <span class="kbd">g(i, j)</span> for P2 in Python. <span class="kbd">i</span>, <span class="kbd">j</span> are 0-indexed. <code>min, max, abs, sign, sqrt, Rational</code> are available.</p>
+          <div class="row" style="margin-bottom: 10px;">
+            <label class="form-label" style="margin:0;">Rows
+              <input id="pyRows" class="size-input" type="number" min="2" max="200" value="3" />
+            </label>
+            <label class="form-label" style="margin:0;">Cols
+              <input id="pyCols" class="size-input" type="number" min="2" max="200" value="3" />
+            </label>
+            <button id="pyPrefill" class="btn-ghost">Insert Traveler's Dilemma example</button>
+          </div>
+          <div class="row" style="align-items: stretch;">
+            <div style="flex: 1 1 320px;">
+              <label class="form-label">Player 1 — define <span class="kbd">h(i, j)</span></label>
+              <textarea id="pyFn1" rows="6" placeholder="def h(i, j):
+    return min(i+2, j+2) + 2 * (1 if j > i else (-1 if j < i else 0))"></textarea>
+            </div>
+            <div style="flex: 1 1 320px;">
+              <label class="form-label">Player 2 — define <span class="kbd">g(i, j)</span></label>
+              <textarea id="pyFn2" rows="6" placeholder="def g(i, j):
+    return min(i+2, j+2) + 2 * (1 if i > j else (-1 if i < j else 0))"></textarea>
+            </div>
+          </div>
+        </div>
+        <div id="pyfnNPlayer" style="display:none;">
+          <p class="help">Define <span class="kbd">payoff(player, *actions)</span> in Python. <span class="kbd">player</span> and each action are 0-indexed; the return value is that player's payoff at the joint profile.</p>
+          <div class="row" style="margin-bottom: 10px;">
+            <label class="form-label" style="margin:0;">Action sizes
+              <input id="pyfnSizes" type="text" value="2,2,2" style="width: 160px;" />
+            </label>
+            <button id="pyNPrefill" class="btn-ghost">Insert 3-player coordination example</button>
+          </div>
+          <label class="form-label">Payoff function</label>
+          <textarea id="pyFnN" rows="8" placeholder="def payoff(player, *actions):
+    return 1 if actions[0] == actions[1] == actions[2] else 0"></textarea>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="tab-pane two-player-only" data-pane="preset">
+        <p class="help">Click a preset to load it into the Grid input.</p>
+        <div id="presetChips" class="chip-row"></div>
+      </div>
+
+      <!-- N-player input -->
+      <div class="tab-pane nplayer-only" data-pane="nplayer" style="display:none;">
+        <p id="nplayerInputHelp" class="help">For 3-player games, enter payoffs as one matrix per Player 3 action. Rows are Player 1 actions, columns are Player 2 actions, and each cell is a payoff triple. For 4+ players, use the flat payoff vectors and profile table.</p>
+        <div class="row" style="margin-bottom: 10px;">
+          <label class="form-label" style="margin:0;">Action sizes (comma-separated)
+            <input id="nplayerSizes" type="text" value="2,2,2" style="width: 160px;" />
+          </label>
+          <button id="nplayerRebuild" class="btn btn-secondary">Resize</button>
+          <button id="nplayerRandom" class="btn-ghost">Random</button>
+        </div>
+        <div id="nplayerPresetChips" class="chip-row" style="margin-bottom: 12px;"></div>
+        <div id="nplayerFlatInputs" class="row" style="align-items: stretch; margin-bottom: 12px;"></div>
+        <div id="nplayerProfileTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- Solvers -->
+    <section class="card">
+      <h2>3. Solvers</h2>
+      <div class="solver-panel">
+        <div class="solve-controls">
+          <div class="row">
+            <div class="mode-toggle" id="solveModeToggle" aria-label="Solve mode">
+              <button type="button" data-mode="cardinal" class="active">Mixed</button>
+              <button type="button" data-mode="ordinal">Pure</button>
+            </div>
+          </div>
+          <p class="mode-explainer" id="modeExplainer">Cardinal payoffs. Finds mixed strategy solutions.</p>
+          <div class="row solve-run-row">
+            <button id="solveBtn" class="btn">Solve</button>
+            <span class="muted" style="color: var(--text-secondary); font-size: 0.85rem;">First run downloads Pyodide and Python packages from the CDN.</span>
+          </div>
+          <div id="status" class="status"></div>
+        </div>
+        <div class="solver-grid">
+          <label><input type="checkbox" id="chkNash" checked /> Nash equilibrium</label>
+          <label><input type="checkbox" id="chkOptimin" checked /> Optimin</label>
+          <label><input type="checkbox" id="chkMaximin" checked /> Maximin</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="card">
+      <div class="section-title-row">
+        <h2>Results</h2>
+        <div class="row">
+          <button id="latexExportBtn" type="button" class="btn-ghost">Export to LaTeX</button>
+          <button id="bibExportBtn" type="button" class="btn-ghost">Bib</button>
+          <div class="result-format-toggle" aria-label="Result number format">
+            <button type="button" data-result-format="exact" class="active">Integer/rational</button>
+            <button type="button" data-result-format="decimal">Decimal</button>
+          </div>
+        </div>
+      </div>
+      <div id="latexExportPanel" class="export-panel" hidden>
+        <div class="row" style="margin-bottom:10px;">
+          <button id="latexCopyBtn" type="button" class="btn-ghost">Copy output</button>
+          <span class="muted">Edit the LaTeX or BibTeX output before using it.</span>
+        </div>
+        <textarea id="latexExportOutput" rows="16" spellcheck="false"></textarea>
+      </div>
+      <div id="results"></div>
+    </section>
+
+    <footer>
+      Game Solvers · Mehmet Mars Seven
+    </footer>
+  </div>
+
+  <script src="presets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

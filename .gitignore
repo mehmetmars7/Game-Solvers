@@ -1,0 +1,39 @@
+# macOS metadata
+.DS_Store
+._*
+__MACOSX/
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+ENV/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# JavaScript/local build artifacts
+node_modules/
+dist/
+build/
+.parcel-cache/
+.vite/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Local editor/project files
+.idea/
+.vscode/
+*.swp
+*.swo
