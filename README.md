@@ -29,15 +29,6 @@ files can be blocked on file origins.
 - Optimin and Maximin solvers for two-player and n-player games.
 - Browser UI with presets and LaTeX/BibTeX export helpers.
 
-## Notes and Limitations
-
-- The bimatrix Nash solver may not symbolically describe full continua in
-  degenerate games.
-- The 2x2x2 solver reports pure/partial components and completely mixed points.
-  Algebraic irrational roots may be displayed as rounded numeric approximations.
-- The app depends on the Pyodide CDN at runtime.
-- Google Analytics is intentionally included in `index.html` and `about.html`.
-
 ## Solver References
 
 - Bimatrix Nash: D. Avis, G. Rosenberg, R. Savani, and B. von Stengel (2010),
